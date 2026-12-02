@@ -102,9 +102,22 @@
   if (lightbox) {
     const lightboxDirector = document.getElementById('lightbox-director');
 
-    // Open on cell click
+    let lastFocused = null;
+
+    // Open on cell click (or Enter / Space when focused via keyboard)
     document.querySelectorAll('.video-cell').forEach((cell) => {
+      cell.setAttribute('tabindex', '0');
+      cell.setAttribute('role', 'button');
+      cell.setAttribute('aria-label', `Play ${cell.dataset.title || 'video'}` +
+        (cell.dataset.director ? `, directed by ${cell.dataset.director}` : ''));
+      cell.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          cell.click();
+        }
+      });
       cell.addEventListener('click', () => {
+        lastFocused = cell;
         const src      = cell.dataset.src;
         const title    = cell.dataset.title;
         const director = cell.dataset.director;
@@ -114,6 +127,7 @@
         lightbox.classList.add('active');
         document.body.style.overflow = 'hidden';
         lightboxVid.play().catch(() => {});
+        lightboxClose.focus();
       });
     });
 
@@ -123,6 +137,7 @@
       lightboxVid.pause();
       setTimeout(() => { lightboxVid.src = ''; }, 350);
       document.body.style.overflow = '';
+      if (lastFocused) lastFocused.focus();
     }
 
     lightboxBg.addEventListener('click', closeLightbox);
@@ -133,6 +148,11 @@
       }
     });
   }
+
+  // --- Footer Year (stays current automatically) ---
+  document.querySelectorAll('.footer-inner > span:first-child').forEach((el) => {
+    el.textContent = `\u00A9 ${new Date().getFullYear()} Alex Kobak`;
+  });
 
   // --- Stat Counter Animation ---
   const statNumbers = document.querySelectorAll('.stat-number[data-count]');
